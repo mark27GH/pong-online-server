@@ -36,13 +36,19 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify({ ok: true, rooms: rooms.size }));
   }
   if (path === '/' || path === '/index.html') {
-    fs.readFile(nodePath.join(__dirname, 'index.html'), (err, data) => {
+    const sendPage = (err, data) => {
       if (err) {
         res.writeHead(200, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8' }, CORS));
         return res.end('Paddle game room server is running.');
       }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       res.end(req.method === 'HEAD' ? undefined : data);
+    };
+    fs.readFile(nodePath.join(__dirname, 'index.html'), (err, data) => {
+      if (err && err.code === 'ENOENT') {
+        return fs.readFile(nodePath.join(__dirname, 'index_fixed.html'), sendPage);
+      }
+      sendPage(err, data);
     });
     return;
   }
